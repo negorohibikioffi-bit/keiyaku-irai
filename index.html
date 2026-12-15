@@ -223,8 +223,8 @@ button:active{transform:scale(.98)}
 
             <div class="form-group">
                 <label for="loanAmount">ローン金額</label>
-                <input type="text" id="loanAmount" readonly placeholder="売買代金を入れると自動で計算" style="background: #f0f0f0;">
-                <div class="info-text">売買代金 − 手付金 ＋ 諸費用ローン額 で自動計算</div>
+                <input type="text" id="loanAmount" placeholder="売買代金を入れると自動で計算（直接入力もできます）">
+                <div class="info-text">売買代金 − 手付金 ＋ 諸費用ローン額 で自動計算。「満額」などを直接入力もできます（空にすると自動に戻ります）</div>
             </div>
 
             <div class="form-group">
@@ -1008,6 +1008,7 @@ button:active{transform:scale(.98)}
             const input = document.getElementById('expenseLoanAmount');
             if (input.value === text) return;
             input.value = text;
+            loanManual = false;
             updateLoanAmount();
         }
 
@@ -1074,7 +1075,26 @@ button:active{transform:scale(.98)}
         }
 
         // ========== ローン金額の自動計算（売買代金 − 手付金 ＋ 諸費用ローン額、すべて万円） ==========
+        // 直接入力したときは自動計算で上書きしない（空にすると自動に戻る）
+        let loanManual = false;
+        (function() {
+            const loan = document.getElementById('loanAmount');
+            loan.addEventListener('input', function() {
+                loanManual = loan.value.trim() !== '';
+                if (!loanManual) updateLoanAmount();
+            });
+            // 数字だけ入力したときは「万」を付けて整える（円で打った数字は万円に直す）
+            loan.addEventListener('change', function() {
+                const t = loan.value.replace(/[，,\s]/g, '').replace(/万円?$/, '');
+                if (/^[0-9０-９]+$/.test(t)) {
+                    const n = parseInt(t.replace(/[０-９]/g, function(c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }), 10);
+                    loan.value = formatComma(n >= 100000 ? Math.round(n / 10000) : n) + '万';
+                }
+            });
+        })();
+
         function updateLoanAmount() {
+            if (loanManual) return;
             const loan = document.getElementById('loanAmount');
             const price = moneyValue('price');
             if (!price) {
